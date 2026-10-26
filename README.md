@@ -44,8 +44,24 @@ ls -l /import/nodes.tsv /import/edges.tsv
 
 
 ### Make node and relation list
-
+```bash
+# Generate reference length table
+python3 neo4j_src/export_reference_lengths.py --config config_censor_wublast_repeatmasker.yaml
+python3 neo4j_src/build_neo4j_tables.py --sample-dir output/test_input --config config_censor_wublast_repeatmasker.yaml --output-dir output/test_input/14_neo4j
+```
 ### Load it to neo4j
+```bash
+read -rsp "Neo4j password: " NEO4J_PASSWORD
+echo
+
+sudo docker exec -i neo4j \
+   cypher-shell \
+   --username neo4j \
+   --password "${NEO4J_PASSWORD}" \
+   < neo4j_src/import_neo4j_tables.cypher
+
+unset NEO4J_PASSWORD
+```
 
 ```bash
 PROJECT_DIR=<your/path>/snkm_carp_censor_abblast_repeatmasker
