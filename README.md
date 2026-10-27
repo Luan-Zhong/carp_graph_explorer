@@ -64,9 +64,10 @@ ssh -t \
    -o ServerAliveInterval=30 \
    -o ServerAliveCountMax=3 \
    -L 127.0.0.1:28080:127.0.0.1:28080 \
+   -L 127.0.0.1:27474:127.0.0.1:7474 \
    -L 127.0.0.1:27687:127.0.0.1:7687 \
-   <usr_name>@<ip_address> \
-   'cd <your/path/to/carp_graph_explorer> && python3 -u -m http.server 28080 --bind 127.0.0.1 --directory visualization 2>&1 | tee ./visualization/neovis_http.log'
+   <username>@<ip_address> \
+   'cd your/path/carp_graph_explorer && python3 -u -m http.server 28080 --bind 127.0.0.1 --directory visualization 2>&1 | tee ./visualization/neovis_http.log'
 ```
 
 ### Set up noevis.js browser
