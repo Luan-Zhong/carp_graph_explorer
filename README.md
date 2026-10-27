@@ -34,6 +34,7 @@ sudo docker run --detach \
 --publish 127.0.0.1:7687:7687 \
 --env NEO4J_server_directories_import=/import \
 --env NEO4J_dbms_security_allow__csv__import__from__file__urls=true \
+--env NEO4J_dbms_security_auth__enabled=false \
 --volume neo4j_data:/data \
 --volume "${NEO4J_IMPORT_DIR}:/import:ro" \
 neo4j:latest
