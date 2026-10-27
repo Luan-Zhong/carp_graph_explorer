@@ -37,172 +37,89 @@ sudo docker run --detach \
 --volume neo4j_data:/data \
 --volume "${NEO4J_IMPORT_DIR}:/import:ro" \
 neo4j:latest
-
-sudo docker exec neo4j \
-ls -l /import/nodes.tsv /import/edges.tsv
 ```
 
 
 ### Make node and relation list
 ```bash
-# Generate reference length table
-python3 neo4j_src/export_reference_lengths.py --config config_censor_wublast_repeatmasker.yaml
-python3 neo4j_src/build_neo4j_tables.py --sample-dir output/test_input --config config_censor_wublast_repeatmasker.yaml --output-dir output/test_input/14_neo4j
-```
-### Load it to neo4j
-```bash
-read -rsp "Neo4j password: " NEO4J_PASSWORD
-echo
-
-sudo docker exec -i neo4j \
-   cypher-shell \
-   --username neo4j \
-   --password "${NEO4J_PASSWORD}" \
-   < neo4j_src/import_neo4j_tables.cypher
-
-unset NEO4J_PASSWORD
+# This script must be run from the neo4j_src directory
+python3 export_reference_lengths.py --sample-dir ../output/test_input --config ../config_censor_wublast_repeatmasker.yaml
+bash run_cross_alignment.sh ../output/test_input ../config_censor_wublast_repeatmasker.yaml
+python3 build_neo4j_table.py --sample-dir ../output/test_input --config ../config_censor_wublast_repeatmasker.yaml --output-dir ../output/test_input/14_neo4j
+# Neo4j authentication is disabled in the Docker container
+sudo docker exec -i neo4j cypher-shell --format plain < import_neo4j.cypher
 ```
 
 ```bash
-PROJECT_DIR=<your/path>/snkm_carp_censor_abblast_repeatmasker
-NEO4J_IMPORT_DIR=${PROJECT_DIR}/output/test_input/14_neo4j
-NEO4J_PASSWORD='<your/neo4j/password>'
-
-docker volume create carp_neo4j_data
-
-docker run --detach --name carp-neo4j --publish 7474:7474 --publish 7687:7687 --env "NEO4J_AUTH=neo4j/${NEO4J_PASSWORD}" --volume carp_neo4j_data:/data --volume "${NEO4J_IMPORT_DIR}:/import:ro" neo4j:2026.09.0
-```
-In neo4j interface 
-```Cypher
-CREATE CONSTRAINT sequence_node_key IF NOT EXISTS
-FOR (n:SequenceNode)
-REQUIRE n.node_key IS UNIQUE;
+# Make sure you are in carp_graph_explorer
+python3 -u -m http.server 28080 --bind 127.0.0.1 --directory visualization 2>&1 | tee ./visualization/neovis_http.log
 ```
 
-Load nodes
-```Cypher
-// Read the TSV header and expose every column through row
-LOAD CSV WITH HEADERS
-FROM 'file:///nodes.tsv' AS row
-FIELDTERMINATOR '\u0009'
-
-// node_key is the stable identifier used by edges
-MERGE (n:SequenceNode {node_key: row.node_key})
-
-// Add Consensus, Repeat, or DatabaseMatch as an additional label
-SET n:$(row.node_type)
-
-// Store the common string properties
-SET n.id = row.id,
-    n.node_type = row.node_type,
-    n.Seq = CASE WHEN row.Seq = '' THEN null ELSE row.Seq END,
-    n.Species = CASE WHEN row.Species = '' THEN null ELSE row.Species END,
-    n.Assembly = CASE WHEN row.Assembly = '' THEN null ELSE row.Assembly END,
-    n.db = CASE WHEN row.db = '' THEN null ELSE row.db END,
-    n.Gen_strand = CASE WHEN row.Gen_strand = '' THEN null ELSE row.Gen_strand END,
-    n.name = CASE WHEN row.name = '' THEN null ELSE row.name END,
-    n.desc = CASE WHEN row.desc = '' THEN null ELSE row.desc END,
-    n.RepType = CASE WHEN row.RepType = '' THEN null ELSE row.RepType END,
-    n.RepSubType = CASE WHEN row.RepSubType = '' THEN null ELSE row.RepSubType END
-
-// Convert numeric TSV text into Neo4j numeric values
-SET n.krishna_minLength =
-        CASE
-            WHEN row.krishna_minLength = '' THEN null
-            ELSE toInteger(row.krishna_minLength)
-        END,
-    n.krishna_pct_id =
-        CASE
-            WHEN row.krishna_pct_id = '' THEN null
-            ELSE toFloat(row.krishna_pct_id)
-        END,
-    n.fam_members =
-        CASE
-            WHEN row.fam_members = '' THEN null
-            ELSE toInteger(row.fam_members)
-        END,
-    n.Gen_start =
-        CASE
-            WHEN row.Gen_start = '' THEN null
-            ELSE toInteger(row.Gen_start)
-        END,
-    n.Gen_end =
-        CASE
-            WHEN row.Gen_end = '' THEN null
-            ELSE toInteger(row.Gen_end)
-        END;
-```
-View nodes
-```Cypher
-MATCH (n:SequenceNode)
-RETURN n.node_type AS node_type,
-       count(n) AS node_count
-ORDER BY node_type;
-```
-Load relationship
-
+If you are running neo4j in remote server and want to view graph in local machine browser, use this
 ```bash
-// Read the relationship TSV file
-LOAD CSV WITH HEADERS
-FROM 'file:///edges.tsv' AS row
-FIELDTERMINATOR '\u0009'
-
-// Locate both endpoints using the unique node_key
-MATCH (source:SequenceNode {node_key: row.source_node_key})
-MATCH (target:SequenceNode {node_key: row.target_node_key})
-
-// Use IGOR, CENSOR, BLASTX, or TBLASTX as the relationship type
-MERGE (source)-[r:$(row.edge_type) {edge_id: row.edge_id}]->(target)
-
-// Store string-valued alignment properties
-SET r.Aligner = CASE WHEN row.Aligner = '' THEN null ELSE row.Aligner END,
-    r.flags = CASE WHEN row.flags = '' THEN null ELSE row.flags END,
-    r.Qstrand = CASE WHEN row.Qstrand = '' THEN null ELSE row.Qstrand END,
-    r.Sstrand = CASE WHEN row.Sstrand = '' THEN null ELSE row.Sstrand END,
-    r.orientation = CASE WHEN row.orientation = '' THEN null ELSE row.orientation END,
-    r.source_file = CASE WHEN row.source_file = '' THEN null ELSE row.source_file END
-
-// Store coordinate columns as integers
-SET r.Qstart =
-        CASE WHEN row.Qstart = '' THEN null ELSE toInteger(row.Qstart) END,
-    r.Qstop =
-        CASE WHEN row.Qstop = '' THEN null ELSE toInteger(row.Qstop) END,
-    r.Sstart =
-        CASE WHEN row.Sstart = '' THEN null ELSE toInteger(row.Sstart) END,
-    r.Sstop =
-        CASE WHEN row.Sstop = '' THEN null ELSE toInteger(row.Sstop) END,
-    r.source_line =
-        CASE WHEN row.source_line = '' THEN null ELSE toInteger(row.source_line) END
-
-// Store scores, E-values, and identity as floating-point numbers
-SET r.Score =
-        CASE WHEN row.Score = '' THEN null ELSE toFloat(row.Score) END,
-    r.Bitscore =
-        CASE WHEN row.Bitscore = '' THEN null ELSE toFloat(row.Bitscore) END,
-    r.Evalue =
-        CASE WHEN row.Evalue = '' THEN null ELSE toFloat(row.Evalue) END,
-    r.Q_pct_id =
-        CASE WHEN row.Q_pct_id = '' THEN null ELSE toFloat(row.Q_pct_id) END;
-```
-View relationship
-```
-MATCH ()-[r]->()
-RETURN count(r) AS total_relationships;
+# In local machine
+ssh -t \
+   -o ExitOnForwardFailure=yes \
+   -o ServerAliveInterval=30 \
+   -o ServerAliveCountMax=3 \
+   -L 127.0.0.1:28080:127.0.0.1:28080 \
+   -L 127.0.0.1:27687:127.0.0.1:7687 \
+   <usr_name>@<ip_address> \
+   'cd <your/path/to/carp_graph_explorer> && python3 -u -m http.server 28080 --bind 127.0.0.1 --directory visualization 2>&1 | tee ./visualization/neovis_http.log'
 ```
 
-View graph
-```
-// Limit 25
-MATCH path =
-    (repeat:Repeat)-[:IGOR]->
-    (consensus:Consensus)-[hit:CENSOR|BLASTX|TBLASTX]->
-    (reference:DatabaseMatch)
+### Set up noevis.js browser
+Make sure that 
+27687 =  Local SSH forwarding port
+7687  = Neo4j listening port on the remote host
+<img width="1497" height="305" alt="Screenshot 2026-10-27 at 9 51 46 am" src="https://github.com/user-attachments/assets/2f829c8f-df15-4557-9166-59b92d138280" />
+
+<br/>
+After set up all these, visit [http://127.0.0.1:28080/index.html](http://127.0.0.1:28080/index.html) in your browser.
+
+
+### Explore your graph in browser
+```cypher
+
+// View whole graph
+MATCH (source)-[relationship]->(target)
+RETURN source, relationship, target;
+
+// View all consensus and its repeats
+MATCH path = (repeat:Repeat)-[:IGOR]->(consensus:Consensus)
+RETURN path;
+
+// View all chromosomes/ contigs
+MATCH path = (node)-[relationship:IGOR|NEXT_REPEAT]->(target)
+WHERE
+    (node:Repeat AND target:Consensus)
+    OR
+    (node:Repeat AND target:Repeat)
 RETURN path
-LIMIT 25;
-// Whole graph
-MATCH path =
-    (repeat:Repeat)-[:IGOR]->
-    (consensus:Consensus)-[hit:CENSOR|BLASTX|TBLASTX]->
-    (reference:DatabaseMatch)
-RETURN path
+LIMIT 500;
+
+// View contig 1
+MATCH path = (source)-[relationship:IGOR|NEXT_REPEAT]->(target)
+WHERE
+    (
+        source:Repeat
+        AND source.assembly = 'test_contig_1'
+        AND target:Consensus
+    )
+    OR
+    (
+        source:Repeat
+        AND source.assembly = 'test_contig_1'
+        AND target:Repeat
+        AND target.assembly = 'test_contig_1'
+    )
+RETURN path;
+
+
+//contig1 + contig2 repeat only
+MATCH path = (source:Repeat)-[:NEXT_REPEAT]->(target:Repeat)
+WHERE source.assembly IN ['test_contig_1', 'test_contig_2']
+  AND target.assembly IN ['test_contig_1', 'test_contig_2']
+RETURN path;
+
 ```
