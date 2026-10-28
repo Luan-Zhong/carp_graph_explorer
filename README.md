@@ -124,4 +124,10 @@ WHERE source.assembly IN ['test_contig_1', 'test_contig_2']
   AND target.assembly IN ['test_contig_1', 'test_contig_2']
 RETURN path;
 
+// consensus + db node only
+MATCH p = (a)-[r]->(b)
+WHERE (a:Consensus OR a:DatabaseMatch)
+  AND (b:Consensus OR b:DatabaseMatch)
+RETURN p;
+
 ```
