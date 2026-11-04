@@ -56,9 +56,8 @@ sudo docker exec -i neo4j cypher-shell --format plain < import_neo4j.cypher
 python3 -u -m http.server 28080 --bind 127.0.0.1 --directory visualization 2>&1 | tee ./visualization/neovis_http.log
 ```
 
-If you are running neo4j in remote server and want to view graph in local machine browser, use this
+If you are running neo4j in remote server and want to view graph in local machine browser, use this, run this in your local machine terminal
 ```bash
-# In local machine
 ssh -t \
    -o ExitOnForwardFailure=yes \
    -o ServerAliveInterval=30 \
@@ -77,7 +76,8 @@ Make sure that
 <img width="1497" height="305" alt="Screenshot 2026-10-27 at 9 51 46 am" src="https://github.com/user-attachments/assets/2f829c8f-df15-4557-9166-59b92d138280" />
 
 <br/>
-After set up all these, visit [http://127.0.0.1:28080/index.html](http://127.0.0.1:28080/index.html) in your browser.
+After set up all these, visit http://localhost:28080/index.html in your browser for Neovis.js visualization.
+Visit http://localhost:27474/browser/ to access neo4j browser.
 
 
 ### Explore your graph in browser
