@@ -124,7 +124,7 @@ WHERE (a:Consensus OR a:DatabaseMatch)
   AND (b:Consensus OR b:DatabaseMatch)
 RETURN p;
 ```
-// Count how many Consensus nodes point to each DatabaseMatch node, rank from high to low
+Count how many Consensus nodes point to each DatabaseMatch node, rank from high to low
 ```cypher
 // Count how many Consensus nodes point to each DatabaseMatch node
 MATCH (consensus:Consensus)-[]->(database:DatabaseMatch)
@@ -162,7 +162,44 @@ ORDER BY
    node_name;
 ```
 
-
+Count Repeat nodes that indirectly support each DatabaseMatch
 ```cypher
+// Count Repeat nodes that indirectly support each DatabaseMatch
+MATCH
+   (repeat:Repeat)-[:IGOR]->
+   (consensus:Consensus)-[]->
+   (database:DatabaseMatch)
 
+WITH
+   database,
+   count(DISTINCT repeat) AS repeat_count,
+   count(DISTINCT consensus) AS consensus_count
+
+RETURN
+   database.node_key AS node_key,
+   database.db AS database,
+
+   // Select the database-specific display name
+   CASE
+      WHEN database.db = "RepBase"
+         THEN database.repbase_subfamily
+      WHEN database.db = "UniProt"
+         THEN database.uniprot_entry_name
+      WHEN database.db = "GB_TE"
+         THEN database.genbank_protein_accession
+      WHEN database.db = "retrovirus"
+         THEN database.ncbi_accession
+      WHEN database.db = "our_known_reps"
+         THEN database.name
+      ELSE database.node_key
+   END AS node_name,
+
+   consensus_count,
+   repeat_count
+
+ORDER BY
+   repeat_count DESC,
+   consensus_count DESC,
+   database,
+   node_name;
 ```
