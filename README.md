@@ -11,23 +11,18 @@ sudo apt install -y   docker-ce   docker-ce-cli   containerd.io   docker-buildx-
 sudo systemctl enable --now docker
 # Download image
 sudo docker pull neo4j:latest
-# Run neo4j
-sudo docker run -d --name neo4j -p 7474:7474 -p 7687:7687 -v neo4j_data:/data neo4j:latest
 ```
-Visit `localhost:7474` in your browser, and you will see neo4j interface. By default neo4j username and password are both `neo4j`
+Visit `localhost:7474` in your browser, and you will see neo4j interface. By default neo4j username and password are both `neo4j`, but in here we will set no password for neo4j.
 
-If you running neo4j with `ssh` and view in lcoal machine, run this command in local machine terminal
 ```bash
 ssh -L 7474:localhost:7474 -L 7687:localhost:7687 <user.name>@<ip.address>
 ```
 Then visit `localhost:7474` will bring you to remote neo4j interface. 
 Mount data if you use `ssh`
+
 ```bash
-# Stop docker
-sudo docker stop neo4j
 PROJECT_DIR=<your/path>snkm_carp_censor_abblast_repeatmasker
 NEO4J_IMPORT_DIR=${PROJECT_DIR}/output/test_input/14_neo4j
-
 sudo docker run --detach \
 --name neo4j \
 --publish 127.0.0.1:7474:7474 \
