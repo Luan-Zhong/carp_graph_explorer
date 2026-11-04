@@ -77,7 +77,6 @@ Visit http://localhost:27474/browser/ to access neo4j browser.
 
 ### Explore your graph in browser
 ```cypher
-
 // View whole graph
 MATCH (source)-[relationship]->(target)
 RETURN source, relationship, target;
@@ -124,5 +123,46 @@ MATCH p = (a)-[r]->(b)
 WHERE (a:Consensus OR a:DatabaseMatch)
   AND (b:Consensus OR b:DatabaseMatch)
 RETURN p;
+```
+// Count how many Consensus nodes point to each DatabaseMatch node, rank from high to low
+```cypher
+// Count how many Consensus nodes point to each DatabaseMatch node
+MATCH (consensus:Consensus)-[]->(database:DatabaseMatch)
+
+WITH
+   database,
+   count(DISTINCT consensus) AS consensus_count,
+   collect(DISTINCT consensus.id) AS consensus_ids
+
+RETURN
+   database.node_key AS node_key,
+   database.db AS database,
+
+   // Select the database-specific display name
+   CASE
+      WHEN database.db = "RepBase"
+         THEN database.repbase_subfamily
+      WHEN database.db = "UniProt"
+         THEN database.uniprot_entry_name
+      WHEN database.db = "GB_TE"
+         THEN database.genbank_protein_accession
+      WHEN database.db = "retrovirus"
+         THEN database.ncbi_accession
+      WHEN database.db = "our_known_reps"
+         THEN database.name
+      ELSE database.node_key
+   END AS node_name,
+
+   consensus_count,
+   consensus_ids
+
+ORDER BY
+   consensus_count DESC,
+   database,
+   node_name;
+```
+
+
+```cypher
 
 ```
