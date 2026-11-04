@@ -1,5 +1,12 @@
 # CARP graph explorer
-This project aims to use neo4j to explore genome repeat identification and annotation results from CARP. It helps users better understand and interpret complex relationships between consensus sequences.
+This project aims to use neo4j to explore genome repeat identification and annotation results from CARP. It helps users better understand and interpret the complex relationships among consensus sequences and its repeats, and matched reference sequences.
+
+<img width="793" height="493" alt="Screenshot 2026-11-04 at 5 09 51 pm" src="https://github.com/user-attachments/assets/4bc0dfb4-aedf-48c9-8931-23e3e5de65a3" />
+
+This graph model represents consensus sequences as nodes. Repeats belonging to each consensus sequence are also represented as nodes and connected to their corresponding consensus node. Nodes are connected based on alignment results. Each edge stores not only the alignment results but also an alignment strength score calculated from coverage percentage and sequence identity.
+
+## Prerequisite
+To run this explorer, you need to run either [CARP-snakemake](https://github.com/Luan-Zhong/CARP-snakemake) or [carp_snkm_with_censor_wublast_repeatmasker](https://github.com/Luan-Zhong/carp_snkm_with_censor_wublast_repeatmasker) and use the results.
 
 ## Environment set up
 neo4j docker container is used.
@@ -12,7 +19,7 @@ sudo systemctl enable --now docker
 # Download image
 sudo docker pull neo4j:latest
 ```
-Visit `localhost:7474` in your browser, and you will see neo4j interface. By default neo4j username and password are both `neo4j`, but in here we will set no password for neo4j.
+By default neo4j username and password are both `neo4j`, but in here we will set no password for neo4j.
 
 ```bash
 ssh -L 7474:localhost:7474 -L 7687:localhost:7687 <user.name>@<ip.address>
@@ -35,6 +42,11 @@ sudo docker run --detach \
 neo4j:latest
 ```
 
+### Clone git repo
+```bash
+# Make sure you are inside CARP result folder
+git clone https://github.com/Luan-Zhong/carp_graph_explorer/
+```
 
 ### Make node and relation list
 ```bash
@@ -51,6 +63,9 @@ sudo docker exec -i neo4j cypher-shell --format plain < import_neo4j.cypher
 python3 -u -m http.server 28080 --bind 127.0.0.1 --directory visualization 2>&1 | tee ./visualization/neovis_http.log
 ```
 
+### View graph browser
+Both Neo4j browser and Neovis.js are available. There are no major differences between them, as both support cypher queries. 
+However, Neovis.js also supports visualizing node lengths.
 If you are running neo4j in remote server and want to view graph in local machine browser, use this, run this in your local machine terminal
 ```bash
 ssh -t \
@@ -64,7 +79,9 @@ ssh -t \
    'cd your/path/carp_graph_explorer && python3 -u -m http.server 28080 --bind 127.0.0.1 --directory visualization 2>&1 | tee ./visualization/neovis_http.log'
 ```
 
+
 ### Set up noevis.js browser
+neo4j default browser not support edge length visualization, so if you want to visualize graph edge, use 
 Make sure that 
 27687 =  Local SSH forwarding port
 7687  = Neo4j listening port on the remote host
@@ -74,6 +91,7 @@ Make sure that
 After set up all these, visit http://localhost:28080/index.html in your browser for Neovis.js visualization.
 Visit http://localhost:27474/browser/ to access neo4j browser.
 
+**Note:** Neo4j is configured without a password. When accessing Neo4j Browser or Neovis.js, you still need to click "Connect", but no password is required.
 
 ### Explore your graph in browser
 ```cypher
