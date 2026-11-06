@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+   <meta charset="UTF-8">
+
+   <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0"
+   >
+
+   <title>CARP Neo4j Visualization</title>
+
+   <style>
+      * {
+         box-sizing: border-box;
+      }
+
+      html,
+      body {
+         width: 100%;
+         height: 100%;
+         margin: 0;
+         font-family: Arial, sans-serif;
+         background: #f5f6f8;
+      }
+
+      body {
+         display: grid;
+         grid-template-rows: auto 1fr;
+      }
+
+      #controls {
+         display: grid;
+         grid-template-columns: 1fr auto;
+         gap: 10px;
+         padding: 12px;
+         background: white;
+         border-bottom: 1px solid #d0d5dd;
+      }
+
+      #query-panel {
+         display: grid;
+         grid-template-columns: 1fr auto;
+         gap: 10px;
+         padding: 0 12px 12px;
+         background: white;
+      }
+
+      input,
+      textarea,
+      button {
+         padding: 8px;
+         font: inherit;
+      }
+
+      textarea {
+         min-height: 90px;
+         resize: vertical;
+         font-family: monospace;
+      }
+
+      button {
+         cursor: pointer;
+      }
+
+      #main {
+         display: grid;
+         grid-template-rows: auto 1fr;
+         min-height: 0;
+      }
+
+      #status {
+         padding: 7px 12px;
+         color: #344054;
+         background: white;
+         border-bottom: 1px solid #eaecf0;
+      }
+
+      #viz {
+         width: 100%;
+         height: 100%;
+         min-height: 650px;
+         background: white;
+      }
+   </style>
+</head>
+
+<body>
+   <div>
+      <form id="controls">
+         <input
+            id="server-url"
+            type="text"
+            value="bolt://127.0.0.1:27687"
+            aria-label="Neo4j Bolt URL"
+         >
+
+         <button type="submit">
+            Connect
+         </button>
+      </form>
+
+      <div id="query-panel">
+         <textarea id="cypher-query">MATCH (source)-[relationship]->(target)
+WHERE relationship.alignment_strength IS NOT NULL
+RETURN source, relationship, target
+LIMIT 2000</textarea>
+
+         <button
+            id="run-query"
+            type="button"
+         >
+            Run Cypher
+         </button>
+      </div>
+   </div>
+
+   <main id="main">
+      <div id="status">
+         Select Connect to load the graph
+      </div>
+
+      <div id="viz"></div>
+   </main>
+
+   <!-- Load the Neovis.js browser bundle already installed by npm -->
+   <script src="./node_modules/neovis.js/dist/neovis.js"></script>
+
+   <!-- Load the project visualization configuration -->
+   <script src="./main.js"></script>
+</body>
+</html>
